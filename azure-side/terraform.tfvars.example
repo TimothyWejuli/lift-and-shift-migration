@@ -1,0 +1,4 @@
+yourname                   = "timothy"
+appliance_admin_password   = "set-a-strong-password-locally"
+replication_admin_password = "set-a-strong-password-locally"
+source_vm_public_ip        = "x.x.x.x"

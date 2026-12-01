@@ -29,6 +29,17 @@ A team moving a server needs to:
 | Prove it works before cutover | Test migration into the target resource group, then cleanup | [Test migration succeeded](screenshots/50-test-migration-succeeded.png), [test VM Available](screenshots/52-test-vm-resource-health.png) |
 | Complete the move | Migrate (cutover) to `rg-migrate-target-timothy` | [Failover completed](screenshots/54-failover-completed.png), [migrated VM](screenshots/55-migrated-vm-target-rg.png) |
 
+## Repository Contents
+
+| Path | What it is |
+|---|---|
+| `aws-side/` | Terraform for the AWS source: VPC, subnet, route table, security group, IAM role, policy, instance profile, service user and the Windows Server 2022 EC2 instance |
+| `azure-side/` | Terraform for Azure: source and target resource groups, VNet and subnet, storage account, Log Analytics workspace, Recovery Services vault, NSGs, discovery appliance VM, replication appliance VM with a 700 GB cache disk |
+| `*/terraform.tfvars.example` | The variables to set locally. My real `terraform.tfvars` files hold passwords, so `.gitignore` keeps them, along with state files, out of the repo |
+| `screenshots/` | Build evidence, with IPs, IDs, keys, passwords and email blurred |
+
+Before publishing, I replaced the appliance and EC2 public IPs in the security rules with variables (`discovery_appliance_ip`, `replication_appliance_ip`, `source_vm_public_ip`). The rules still allow only those single IPs (/32). Everything else is the code I ran.
+
 ## What I Used
 
 - **Terraform** (AWS and AzureRM providers), run from my Windows PC in PowerShell
@@ -52,13 +63,13 @@ I connected to the new EC2 server over RDP as Administrator to confirm it was up
 
 ### 2. Deploy the Azure side with Terraform
 
-In the `azure-side` folder I ran Terraform again from my PC. It built the source and target resource groups (`rg-migrate-source-timothy`, `rg-migrate-target-timothy`), the VNet `vnet-migrate-timothy` with subnet `snet-migrate`, the storage account `stmigratetimothy`, a Recovery Services vault, NSGs, and the discovery and replication appliance VMs.
+In the `azure-side` folder I ran Terraform again from my PC. It built the source and target resource groups (`rg-migrate-source-timothy`, `rg-migrate-target-timothy`), the VNet `vnet-migrate-timothy` with subnet `snet-migrate`, the storage account `stmigratetimothy`, a Log Analytics workspace, a Recovery Services vault, NSGs, and the discovery and replication appliance VMs.
 
 ![Azure Terraform outputs](screenshots/03-azure-terraform-outputs.png)
 
 The `terraform output` values after the Azure apply: the project, vault, storage account, resource groups and VNet names.
 
-> Tags: I didn't tag resources because this is a lab. In production I would tag every resource (for example project, owner, environment, cost center) for cost tracking and ownership.
+Terraform tags the Azure resources with `project = azure-migrate-lab` and `managed_by = terraform` from a `tags` variable (you can see them on the target resource group in later screenshots). On AWS, the VPC, EC2 instance and IAM resources carry a `project` tag, and the network resources carry `Name` tags.
 
 ### 3. Create the Azure Migrate project
 
@@ -192,6 +203,8 @@ I filled in the replication settings:
 
 ![Tags skipped](screenshots/37-replicate-tags-skipped.png)
 
+I skipped tags on the migrated VM, disks and NICs because this is a lab. In production I would tag them (for example project, owner, environment, cost center) for cost tracking and ownership.
+
 ![Review](screenshots/38-replicate-review.png)
 
 The first replication failed. The push install of the Mobility agent targeted the EC2 private IP, and there is no VPN between AWS and Azure (Troubleshooting #17).
@@ -310,5 +323,5 @@ These steps aren't done yet:
 
 - Connect AWS and Azure with a site-to-site VPN so push install and replication can use private IPs
 - Migrate a multi-tier app (web and database) with dependency analysis and migration waves
-- Add tags and Azure Policy to the target resource group for cost tracking and governance
+- Add Azure Policy to require owner and cost-center tags on migrated resources
 - Run the Terraform through a CI/CD pipeline with remote state

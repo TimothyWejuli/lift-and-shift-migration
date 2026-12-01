@@ -1,0 +1,7 @@
+aws_region               = "us-east-1"
+yourname                 = "timothy"
+admin_password           = "set-a-strong-password-locally"
+windows_ami              = "ami-0d47ddb3cc1033525"
+instance_type            = "m7i-flex.large"
+discovery_appliance_ip   = "x.x.x.x"
+replication_appliance_ip = "x.x.x.x"
