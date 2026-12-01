@@ -1,4 +1,4 @@
-# AWS to Azure Server Migration with Terraform and Azure Migrate
+# Lift & Shift Migration: AWS to Azure with Terraform and Azure Migrate
 
 Moving a running Windows Server from AWS EC2 to Azure. I built both clouds with Terraform from my PC, then used Azure Migrate to discover, assess, replicate, test and cut over the server.
 
